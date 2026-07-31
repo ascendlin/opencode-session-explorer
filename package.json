@@ -1,0 +1,437 @@
+{
+  "name": "opencode-session-explorer",
+  "displayName": "OpenCode Session Explorer",
+  "description": "Browse and continue project OpenCode sessions from the VSCode activity bar.",
+  "version": "0.5.7",
+  "publisher": "ascendlin",
+  "author": "linxm",
+  "license": "MIT",
+  "icon": "resources/marketplace-icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "opencode",
+    "session",
+    "activity bar"
+  ],
+  "activationEvents": [
+    "onUri",
+    "onView:opencodeSessionExplorer.sessions",
+    "onCommand:opencodeSessionExplorer.refresh",
+    "onCommand:opencodeSessionExplorer.searchSessions",
+    "onCommand:opencodeSessionExplorer.clearSearch",
+    "onCommand:opencodeSessionExplorer.setDateFilter",
+    "onCommand:opencodeSessionExplorer.setGroupBy",
+    "onCommand:opencodeSessionExplorer.openSession",
+    "onCommand:opencodeSessionExplorer.forkSession",
+    "onCommand:opencodeSessionExplorer.renameSession",
+    "onCommand:opencodeSessionExplorer.archiveSession",
+    "onCommand:opencodeSessionExplorer.unarchiveSession",
+    "onCommand:opencodeSessionExplorer.showSessionDetails",
+    "onCommand:opencodeSessionExplorer.showSessionTimeline",
+    "onCommand:opencodeSessionExplorer.showSessionFileReferences",
+    "onCommand:opencodeSessionExplorer.toggleFavorite",
+    "onCommand:opencodeSessionExplorer.setFavoriteColor",
+    "onCommand:opencodeSessionExplorer.addSessionTag",
+    "onCommand:opencodeSessionExplorer.removeSessionTag",
+    "onCommand:opencodeSessionExplorer.exportFolderMarkdown",
+    "onCommand:opencodeSessionExplorer.exportAllMarkdown",
+    "onCommand:opencodeSessionExplorer.deleteSession",
+    "onCommand:opencodeSessionExplorer.deleteOldSessions",
+    "onCommand:opencodeSessionExplorer.cleanUnhealthySessions",
+    "onCommand:opencodeSessionExplorer.exportSessionMarkdown",
+    "onCommand:opencodeSessionExplorer.exportSessionSanitizedMarkdown",
+    "onCommand:opencodeSessionExplorer.exportSessionJson",
+    "onCommand:opencodeSessionExplorer.exportSessionSanitizedJson",
+    "onCommand:opencodeSessionExplorer.copySessionId",
+    "onCommand:opencodeSessionExplorer.copyResumeCommand",
+    "onCommand:opencodeSessionExplorer.copySessionMarkdownLink"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/path.test.js out/test/details.test.js out/test/export.test.js",
+    "package": "vsce package"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "opencodeSessionExplorer",
+          "title": "OpenCode Sessions",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "opencodeSessionExplorer": [
+        {
+          "id": "opencodeSessionExplorer.sessions",
+          "name": "Sessions"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "opencodeSessionExplorer.refresh",
+        "title": "Refresh Sessions",
+        "category": "OpenCode",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "opencodeSessionExplorer.searchSessions",
+        "title": "Search Sessions",
+        "category": "OpenCode",
+        "icon": "$(search)"
+      },
+      {
+        "command": "opencodeSessionExplorer.clearSearch",
+        "title": "Clear Session Search",
+        "category": "OpenCode",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "opencodeSessionExplorer.setDateFilter",
+        "title": "Filter Sessions by Date",
+        "category": "OpenCode",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "opencodeSessionExplorer.setGroupBy",
+        "title": "Group Sessions By",
+        "category": "OpenCode",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "opencodeSessionExplorer.openSession",
+        "title": "Open Session",
+        "category": "OpenCode",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "opencodeSessionExplorer.forkSession",
+        "title": "Fork Session",
+        "category": "OpenCode",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "opencodeSessionExplorer.renameSession",
+        "title": "Rename Session",
+        "category": "OpenCode",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "opencodeSessionExplorer.archiveSession",
+        "title": "Archive Session",
+        "category": "OpenCode",
+        "icon": "$(archive)"
+      },
+      {
+        "command": "opencodeSessionExplorer.unarchiveSession",
+        "title": "Unarchive Session",
+        "category": "OpenCode",
+        "icon": "$(unarchive)"
+      },
+      {
+        "command": "opencodeSessionExplorer.showSessionDetails",
+        "title": "Show Session Details",
+        "category": "OpenCode",
+        "icon": "$(info)"
+      },
+      {
+        "command": "opencodeSessionExplorer.showSessionTimeline",
+        "title": "Show Session Timeline",
+        "category": "OpenCode",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "opencodeSessionExplorer.showSessionFileReferences",
+        "title": "Show File References",
+        "category": "OpenCode",
+        "icon": "$(references)"
+      },
+      {
+        "command": "opencodeSessionExplorer.toggleFavorite",
+        "title": "Toggle Favorite Session",
+        "category": "OpenCode",
+        "icon": "$(star-full)"
+      },
+      {
+        "command": "opencodeSessionExplorer.setFavoriteColor",
+        "title": "Set Favorite Color",
+        "category": "OpenCode",
+        "icon": "$(symbol-color)"
+      },
+      {
+        "command": "opencodeSessionExplorer.addSessionTag",
+        "title": "Add Session Tag",
+        "category": "OpenCode",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "opencodeSessionExplorer.removeSessionTag",
+        "title": "Remove Session Tag",
+        "category": "OpenCode",
+        "icon": "$(close)"
+      },
+      {
+        "command": "opencodeSessionExplorer.exportFolderMarkdown",
+        "title": "Export Folder Sessions as Markdown",
+        "category": "OpenCode",
+        "icon": "$(markdown)"
+      },
+      {
+        "command": "opencodeSessionExplorer.exportAllMarkdown",
+        "title": "Export All Visible Sessions as Markdown",
+        "category": "OpenCode",
+        "icon": "$(markdown)"
+      },
+      {
+        "command": "opencodeSessionExplorer.exportSessionMarkdown",
+        "title": "Export Session as Markdown",
+        "category": "OpenCode",
+        "icon": "$(markdown)"
+      },
+      {
+        "command": "opencodeSessionExplorer.exportSessionSanitizedMarkdown",
+        "title": "Export Session as Sanitized Markdown",
+        "category": "OpenCode",
+        "icon": "$(markdown)"
+      },
+      {
+        "command": "opencodeSessionExplorer.exportSessionJson",
+        "title": "Export Session as JSON",
+        "category": "OpenCode",
+        "icon": "$(json)"
+      },
+      {
+        "command": "opencodeSessionExplorer.exportSessionSanitizedJson",
+        "title": "Export Session as Sanitized JSON",
+        "category": "OpenCode",
+        "icon": "$(json)"
+      },
+      {
+        "command": "opencodeSessionExplorer.deleteSession",
+        "title": "Delete Session",
+        "category": "OpenCode",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "opencodeSessionExplorer.deleteOldSessions",
+        "title": "Delete Old Sessions",
+        "category": "OpenCode",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "opencodeSessionExplorer.cleanUnhealthySessions",
+        "title": "Clean Empty or Stale Sessions",
+        "category": "OpenCode",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "opencodeSessionExplorer.copySessionId",
+        "title": "Copy Session ID",
+        "category": "OpenCode",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "opencodeSessionExplorer.copyResumeCommand",
+        "title": "Copy Resume Command",
+        "category": "OpenCode",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "opencodeSessionExplorer.copySessionMarkdownLink",
+        "title": "Copy Markdown Link",
+        "category": "OpenCode",
+        "icon": "$(link)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "opencodeSessionExplorer.searchSessions",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "navigation@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.setDateFilter",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "filter@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.setGroupBy",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "filter@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.refresh",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "navigation@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.exportAllMarkdown",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "bulk@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.deleteOldSessions",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "danger@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.cleanUnhealthySessions",
+          "when": "view == opencodeSessionExplorer.sessions",
+          "group": "danger@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "opencodeSessionExplorer.openSession",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "inline@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.toggleFavorite",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "inline@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.forkSession",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "open@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.showSessionDetails",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "inspect@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.showSessionTimeline",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "inspect@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.showSessionFileReferences",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "inspect@3"
+        },
+        {
+          "command": "opencodeSessionExplorer.renameSession",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "manage@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.setFavoriteColor",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "manage@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.addSessionTag",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "manage@3"
+        },
+        {
+          "command": "opencodeSessionExplorer.removeSessionTag",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session.tagged/",
+          "group": "manage@4"
+        },
+        {
+          "command": "opencodeSessionExplorer.archiveSession",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session.unarchived/",
+          "group": "manage@5"
+        },
+        {
+          "command": "opencodeSessionExplorer.unarchiveSession",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session.archived/",
+          "group": "manage@5"
+        },
+        {
+          "command": "opencodeSessionExplorer.copySessionId",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "copy@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.copyResumeCommand",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "copy@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.copySessionMarkdownLink",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "copy@3"
+        },
+        {
+          "command": "opencodeSessionExplorer.exportSessionMarkdown",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "export@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.exportSessionSanitizedMarkdown",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "export@2"
+        },
+        {
+          "command": "opencodeSessionExplorer.exportSessionJson",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "export@3"
+        },
+        {
+          "command": "opencodeSessionExplorer.exportSessionSanitizedJson",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "export@4"
+        },
+        {
+          "command": "opencodeSessionExplorer.deleteSession",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem =~ /opencodeSessionExplorer.session/",
+          "group": "danger@1"
+        },
+        {
+          "command": "opencodeSessionExplorer.exportFolderMarkdown",
+          "when": "view == opencodeSessionExplorer.sessions && viewItem == opencodeSessionExplorer.folder",
+          "group": "export@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "OpenCode Session Explorer",
+      "properties": {
+        "opencodeSessionExplorer.cliPath": {
+          "type": "string",
+          "default": "opencode",
+          "markdownDescription": "OpenCode CLI executable path. Use `opencode` when it is available in PATH."
+        },
+        "opencodeSessionExplorer.maxSessionsPerFolder": {
+          "type": "number",
+          "default": 100,
+          "minimum": 1,
+          "markdownDescription": "Maximum sessions shown for each opened workspace folder."
+        },
+        "opencodeSessionExplorer.includeArchived": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show archived OpenCode sessions in the explorer."
+        },
+        "opencodeSessionExplorer.autoRefreshInterval": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "markdownDescription": "Auto-refresh interval in seconds while the Sessions view is visible. Set to `0` to disable auto-refresh. Positive values below `5` are treated as `5` seconds.",
+          "order": 10
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "typescript": "^5.5.3"
+  }
+}

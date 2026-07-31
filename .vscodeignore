@@ -1,0 +1,11 @@
+.vscode/**
+.claude/**
+.spec-workflow/**
+src/**
+node_modules/**
+.gitignore
+tsconfig.json
+TODO.md
+*.vsix
+**/*.map
+out/test/**
