@@ -2,7 +2,7 @@
   "name": "opencode-session-explorer",
   "displayName": "OpenCode Session Explorer",
   "description": "Browse and continue project OpenCode sessions from the VSCode activity bar.",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "publisher": "ascendlin",
   "author": "linxm",
   "license": "MIT",

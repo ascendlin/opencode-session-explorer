@@ -1,5 +1,7 @@
 import { spawn } from 'child_process';
+import * as fs from 'fs/promises';
 import * as os from 'os';
+import * as path from 'path';
 import { resolveOpenCodeCliPath } from '../utils/cliPath';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -116,7 +118,7 @@ export async function listOpenCodeSessions(cliPath: string, includeArchived: boo
   const output = await runOpenCode(resolvedCliPath, ['db', query, '--format', 'json'], {
     operation: 'list sessions'
   });
-  const rows = JSON.parse(output) as OpenCodeSessionRow[];
+  const rows = parseJsonOutput<OpenCodeSessionRow[]>(output, 'list sessions');
 
   return rows.map((row) => ({
     id: row.id,
@@ -244,7 +246,7 @@ export async function exportOpenCodeSession(
     });
   }
 
-  return JSON.parse(output) as unknown;
+  return parseJsonOutput<unknown>(output, options.operation);
 }
 
 /**
@@ -259,92 +261,130 @@ function sqlString(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
-function runOpenCode(cliPath: string, args: string[], options: RunOpenCodeOptions): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const started = Date.now();
-    const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    const maxOutputBytes = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
-    const child = spawn(cliPath, args, {
-      cwd: os.homedir(),
-      shell: false,
-      windowsHide: true
-    });
+async function runOpenCode(cliPath: string, args: string[], options: RunOpenCodeOptions): Promise<string> {
+  const tempDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'opencode-session-explorer-'));
+  const stdoutPath = path.join(tempDirectory, 'stdout.txt');
+  const stdoutHandle = await fs.open(stdoutPath, 'w');
 
-    let stdout = '';
-    let stderr = '';
-    let outputBytes = 0;
-    let settled = false;
-    let timeout: NodeJS.Timeout | undefined;
+  try {
+    const result = await new Promise<{ code: number | null; error?: Error }>((resolve) => {
+      const started = Date.now();
+      const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+      const maxOutputBytes = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
+      const child = spawn(cliPath, args, {
+        cwd: os.homedir(),
+        shell: false,
+        windowsHide: true,
+        // OpenCode's Bun CLI can truncate large stdout writes when stdout is a pipe.
+        // A file-backed descriptor lets the process flush the complete JSON payload.
+        stdio: ['ignore', stdoutHandle.fd, 'pipe']
+      });
 
-    cliLogger(`OpenCode CLI: ${options.operation} started.`);
+      let stderr = '';
+      let stderrBytes = 0;
+      let failure: Error | undefined;
+      let timeout: NodeJS.Timeout | undefined;
+      let sizeCheck: NodeJS.Timeout | undefined;
+      let settled = false;
 
-    const finish = (error?: Error, output?: string): void => {
-      if (settled) {
-        return;
-      }
+      cliLogger(`OpenCode CLI: ${options.operation} started.`);
 
-      settled = true;
-      if (timeout) {
-        clearTimeout(timeout);
-      }
+      const finish = (code: number | null, error?: Error): void => {
+        if (settled) {
+          return;
+        }
 
-      const elapsed = Date.now() - started;
-      if (error) {
-        cliLogger(`OpenCode CLI: ${options.operation} failed after ${elapsed} ms. ${error.message}`);
-        reject(error);
-        return;
-      }
+        settled = true;
+        if (timeout) {
+          clearTimeout(timeout);
+        }
+        if (sizeCheck) {
+          clearInterval(sizeCheck);
+        }
 
-      cliLogger(`OpenCode CLI: ${options.operation} completed in ${elapsed} ms.`);
-      resolve(output ?? '');
-    };
+        const finalError = error ?? failure;
+        const elapsed = Date.now() - started;
+        resolve({ code, error: finalError });
+        cliLogger(
+          `OpenCode CLI: ${options.operation} ${finalError ? 'failed' : 'completed'} after ${elapsed} ms.`
+          + (finalError ? ` ${finalError.message}` : '')
+        );
+      };
 
-    const appendOutput = (target: 'stdout' | 'stderr', data: Buffer): void => {
-      if (settled) {
-        return;
-      }
-
-      outputBytes += data.byteLength;
-      if (outputBytes > maxOutputBytes) {
+      const failAndKill = (error: Error): void => {
+        if (!failure) {
+          failure = error;
+        }
         child.kill();
-        finish(new Error(`OpenCode CLI output exceeded the ${formatByteLimit(maxOutputBytes)} limit.`));
-        return;
-      }
+      };
 
-      if (target === 'stdout') {
-        stdout += data.toString();
-      } else {
+      child.stderr?.on('data', (data: Buffer) => {
+        if (settled) {
+          return;
+        }
+
+        stderrBytes += data.byteLength;
+        if (stderrBytes > maxOutputBytes) {
+          failAndKill(new Error(`OpenCode CLI output exceeded the ${formatByteLimit(maxOutputBytes)} limit.`));
+          return;
+        }
+
         stderr += data.toString();
-      }
-    };
+      });
 
-    child.stdout?.on('data', (data: Buffer) => {
-      appendOutput('stdout', data);
+      timeout = setTimeout(() => {
+        failAndKill(new Error(`OpenCode CLI timed out after ${Math.ceil(timeoutMs / 1000)} seconds.`));
+      }, timeoutMs);
+
+      sizeCheck = setInterval(() => {
+        void fs.stat(stdoutPath).then((stat) => {
+          if (stat.size > maxOutputBytes) {
+            failAndKill(new Error(`OpenCode CLI output exceeded the ${formatByteLimit(maxOutputBytes)} limit.`));
+          }
+        }).catch(() => {
+          // The child may exit before the first output file stat succeeds.
+        });
+      }, 250);
+
+      child.on('error', (error) => finish(-1, error));
+      child.on('close', (code) => {
+        if (failure) {
+          finish(code, failure);
+        } else if (code === 0) {
+          finish(code);
+        } else {
+          finish(code, new Error((stderr || `OpenCode CLI exited with code ${code}`).trim()));
+        }
+      });
     });
 
-    child.stderr?.on('data', (data: Buffer) => {
-      appendOutput('stderr', data);
-    });
+    await stdoutHandle.close();
 
-    timeout = setTimeout(() => {
-      child.kill();
-      finish(new Error(`OpenCode CLI timed out after ${Math.ceil(timeoutMs / 1000)} seconds.`));
-    }, timeoutMs);
+    if (result.error) {
+      throw result.error;
+    }
 
-    child.on('error', (error) => finish(error));
-    child.on('close', (code) => {
-      if (settled) {
-        return;
-      }
+    const stat = await fs.stat(stdoutPath);
+    if (stat.size > (options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES)) {
+      throw new Error(`OpenCode CLI output exceeded the ${formatByteLimit(options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES)} limit.`);
+    }
 
-      if (code === 0) {
-        finish(undefined, stdout.trim());
-        return;
-      }
+    return (await fs.readFile(stdoutPath, 'utf8')).trim();
+  } finally {
+    await stdoutHandle.close().catch(() => {});
+    await fs.rm(tempDirectory, { recursive: true, force: true }).catch(() => {});
+  }
+}
 
-      finish(new Error((stderr || stdout || `OpenCode CLI exited with code ${code}`).trim()));
-    });
-  });
+function parseJsonOutput<T>(output: string, operation: string): T {
+  const normalized = output.replace(/^\uFEFF/, '').trim();
+
+  try {
+    return JSON.parse(normalized) as T;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`OpenCode CLI returned invalid JSON for ${operation} (${normalized.length} characters). ${detail}`);
+  }
 }
 
 function formatByteLimit(bytes: number): string {

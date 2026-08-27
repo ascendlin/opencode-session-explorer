@@ -2,6 +2,13 @@
 
 All notable changes to OpenCode Session Explorer are documented in this file.
 
+## 0.5.8 - 2026-08-27
+
+### Fixed
+
+- Fixed truncated JSON returned by OpenCode when large machine-readable output is captured through a stdout pipe.
+- CLI stdout is now written to a temporary file and read after the process exits, with temporary files removed automatically.
+
 ## 0.5.7 - 2026-07-28
 
 ### Added
